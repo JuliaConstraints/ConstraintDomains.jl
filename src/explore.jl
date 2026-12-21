@@ -58,13 +58,13 @@ Initialize empty ordered result vectors for exhaustive enumeration of length-`N`
 configurations with element type `T`. Configurations are stored as tuples; `best`
 is a vector. The state wrapper is immutable, while its collections are mutable.
 """
-struct CompleteExplorerState{N, T} <: AbstractExplorerState
+struct CompleteExplorerState{N,T} <: AbstractExplorerState
     best::Vector{T}
-    solutions::Vector{NTuple{N, T}}
-    non_solutions::Vector{NTuple{N, T}}
+    solutions::Vector{NTuple{N,T}}
+    non_solutions::Vector{NTuple{N,T}}
 
-    CompleteExplorerState{N, T}() where {N, T} =
-        new{N, T}(Vector{T}(), Vector{NTuple{N, T}}(), Vector{NTuple{N, T}}())
+    CompleteExplorerState{N,T}() where {N,T} =
+        new{N,T}(Vector{T}(), Vector{NTuple{N,T}}(), Vector{NTuple{N,T}}())
 end
 
 """
@@ -76,7 +76,7 @@ the union of all domain element types. Complete storage also fixes the number of
 positions in its tuple type; partial storage deduplicates vector configurations.
 """
 function explorer_state(domains, ::Val{:complete})
-    return CompleteExplorerState{length(domains), Union{map(eltype, domains)...}}()
+    return CompleteExplorerState{length(domains),Union{map(eltype, domains)...}}()
 end
 
 """
@@ -99,13 +99,13 @@ function explorer_state(domains, ::Val{:partial})
 end
 
 mutable struct Explorer{
-    F1 <: Function,
-    D <: AbstractDomain,
-    F2 <: Union{Function, Nothing},
-    S <: AbstractExplorerState,
+    F1<:Function,
+    D<:AbstractDomain,
+    F2<:Union{Function,Nothing},
+    S<:AbstractExplorerState,
 }
-    concepts::Dict{Int, Tuple{F1, Vector{Int}}}
-    domains::Dict{Int, D}
+    concepts::Dict{Int,Tuple{F1,Vector{Int}}}
+    domains::Dict{Int,D}
     objective::F2
     settings::ExploreSettings
     state::S
@@ -115,7 +115,7 @@ mutable struct Explorer{
         D = isempty(domains) ? AbstractDomain : typeof(domains).parameters[2]
         F2 = typeof(objective)
         S = typeof(state)
-        return new{F1, D, F2, S}(concepts, domains, objective, settings, state)
+        return new{F1,D,F2,S}(concepts, domains, objective, settings, state)
     end
 end
 
@@ -161,7 +161,7 @@ function Explorer(
 end
 
 function Explorer()
-    concepts = Vector{Tuple{Function, Vector{Int}}}()
+    concepts = Vector{Tuple{Function,Vector{Int}}}()
     domains = Vector{AbstractDomain}()
     objective = nothing
     settings = ExploreSettings(domains)
@@ -189,9 +189,9 @@ explorer = Explorer()
 key = push!(explorer, (sum, [1, 2]))
 ```
 """
-function Base.push!(explorer::Explorer, concept::Tuple{Function, Vector{Int}})
+function Base.push!(explorer::Explorer, concept::Tuple{Function,Vector{Int}})
     max_key = maximum(keys(explorer.concepts); init = 0)
-    explorer.concepts[max_key + 1] = concept
+    explorer.concepts[max_key+1] = concept
     return max_key + 1
 end
 
@@ -244,7 +244,7 @@ key = push!(explorer, domain([1, 2, 3]))
 """
 function Base.push!(explorer::Explorer, domain::AbstractDomain)
     max_key = maximum(keys(explorer.domains); init = 0)
-    explorer.domains[max_key + 1] = domain
+    explorer.domains[max_key+1] = domain
     return max_key + 1
 end
 
@@ -319,15 +319,16 @@ function update_exploration!(explorer::Explorer, f, c, search = explorer.setting
     if f(c)
         if length(solutions) < sl
             candidate = _stored_configuration(explorer.state, c)
-first_result = isempty(solutions)
-push!(solutions, candidate)
-if obj !== nothing
-    best = explorer.state.best
-    if first_result || isless(obj(candidate), obj(_stored_configuration(explorer.state, best)))
-        resize!(best, length(candidate))
-        copyto!(best, candidate)
-    end
-end
+            first_result = isempty(solutions)
+            push!(solutions, candidate)
+            if obj !== nothing
+                best = explorer.state.best
+                if first_result ||
+                   isless(obj(candidate), obj(_stored_configuration(explorer.state, best)))
+                    resize!(best, length(candidate))
+                    copyto!(best, candidate)
+                end
+            end
         end
     else
         if length(non_sltns) < sl
@@ -360,7 +361,7 @@ function _explore!(explorer::Explorer, f, ::Val{:partial};)
     non_sltns = explorer.state.non_solutions
     domains = _ordered_domains(explorer)
 
-    for _ in 1:ms
+    for _ = 1:ms
         length(solutions) ≥ sl && length(non_sltns) ≥ sl && break
         config = map(rand, domains)
         update_exploration!(explorer, f, config)
@@ -373,9 +374,7 @@ function _explore!(explorer::Explorer, f, ::Val{:complete})
         update_exploration!(explorer, f, (), :complete)
         return nothing
     end
-    C = Base.Iterators.product(
-        Iterators.map(get_domain, _ordered_domains(explorer))...
-    )
+    C = Base.Iterators.product(Iterators.map(get_domain, _ordered_domains(explorer))...)
     foreach(c -> update_exploration!(explorer, f, c, :complete), C)
     return nothing
 end
@@ -454,7 +453,7 @@ end
 
 ## SECTION - Test Items
 @testitem "Exploration" tags = [:exploration] begin
-    domains = [domain([1, 2, 3, 4]) for i in 1:4]
+    domains = [domain([1, 2, 3, 4]) for i = 1:4]
     X, X̅ = explore(domains, allunique)
     @test length(X) == factorial(4)
     @test length(X̅) == 4^4 - factorial(4)
@@ -463,10 +462,16 @@ end
 end
 
 @testitem "Exploration order, checks and objectives" tags = [:exploration] begin
-    domains = [domain([i]) for i in 1:12]
+    domains = [domain([i]) for i = 1:12]
     for mode in (:complete, :partial)
-        settings = ConstraintDomains.ExploreSettings(domains; search = mode, max_samplings = 4)
-        e = ConstraintDomains.Explorer([(x -> x == [12, 1], [12, 1])], domains, sum; settings)
+        settings =
+            ConstraintDomains.ExploreSettings(domains; search = mode, max_samplings = 4)
+        e = ConstraintDomains.Explorer(
+            [(x -> x == [12, 1], [12, 1])],
+            domains,
+            sum;
+            settings,
+        )
         best = e.state.best
         explore!(e)
         @test only(e.state.solutions) == (mode == :complete ? Tuple(1:12) : collect(1:12))

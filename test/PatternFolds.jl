@@ -21,7 +21,7 @@ import Random: Xoshiro
         lo = big(1.0)
         hi = lo + BigFloat(2)^(-200)
         fold = PatternFolds.IntervalsFold(Interval{Open,Closed}(lo, hi), big(2.0), 2)
-        fold, [Interval{Open,Closed}(lo, hi), Interval{Open,Closed}(lo+2, hi+2)]
+        fold, [Interval{Open,Closed}(lo, hi), Interval{Open,Closed}(lo + 2, hi + 2)]
     end
     exact_domain = setprecision(BigFloat, 64) do
         domain(wide)

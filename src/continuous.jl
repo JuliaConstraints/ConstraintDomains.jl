@@ -30,14 +30,16 @@ Return the sum of the length of each interval in `itv`.
 Base.length(itv::Intervals) = sum(span, get_domain(itv); init = 0)
 function Base.length(itv::Intervals{T}) where {T<:Integer}
     bounds = get_domain(itv)
-    all(isbounded, bounds) || throw(DomainError(itv, "unbounded interval domain has no finite span"))
+    all(isbounded, bounds) ||
+        throw(DomainError(itv, "unbounded interval domain has no finite span"))
     W = interval_count_type(T)
     return sum(interval -> W(last(interval)) - W(first(interval)), bounds; init = zero(W))
 end
 function Base.length(itv::Intervals{Rational{T}}) where {T<:Integer}
     bounds = get_domain(itv)
-    all(isbounded, bounds) || throw(DomainError(itv, "unbounded interval domain has no finite span"))
-    span = sum(_rational_interval_span, bounds; init=big(0)//1)
+    all(isbounded, bounds) ||
+        throw(DomainError(itv, "unbounded interval domain has no finite span"))
+    span = sum(_rational_interval_span, bounds; init = big(0) // 1)
     return something(_bounded_rational(T, span), span)
 end
 Base.isempty(itv::Intervals) = all(isempty, get_domain(itv))
@@ -49,8 +51,11 @@ Return a random value from `itv`, specifically from the `i`th interval if `i` is
 """
 Base.rand(itv::Intervals) = rand(default_rng(), itv)
 Base.rand(itv::Intervals, i::Int) = rand(default_rng(), itv, i)
-Base.rand(::AbstractRNG, ::Intervals) =
-    throw(ArgumentError("interval sampling requires integer, floating-point, or rational endpoints"))
+Base.rand(::AbstractRNG, ::Intervals) = throw(
+    ArgumentError(
+        "interval sampling requires integer, floating-point, or rational endpoints",
+    ),
+)
 
 function _finite_rational_bounds(interval::Interval{R}) where {R<:Rational}
     lo, hi = first(interval), last(interval)
@@ -81,10 +86,14 @@ end
 
 function Base.rand(rng::AbstractRNG, domain::Intervals{Rational{BigInt}})
     intervals = get_domain(domain)
-    weight = sum(_rational_interval_span, intervals; init=big(0)//1)
+    weight = sum(_rational_interval_span, intervals; init = big(0) // 1)
     if iszero(weight)
-        points = [first(interval)::Rational{BigInt} for interval in intervals if !isempty(interval)]
-        isempty(points) && throw(ArgumentError("sampling requires a nonempty interval domain"))
+        points = [
+            first(interval)::Rational{BigInt} for
+            interval in intervals if !isempty(interval)
+        ]
+        isempty(points) &&
+            throw(ArgumentError("sampling requires a nonempty interval domain"))
         return rand(rng, points)
     end
     target = _rational_sample_fraction(rng) * weight
@@ -109,20 +118,21 @@ function _simplest_positive_rational(lo, hi)
     integer < hi && return integer // 1
     base = integer - 1
     lower = inv(hi - base)
-    inner = lo == base ? (floor(BigInt, lower) + 1) // 1 :
+    inner =
+        lo == base ? (floor(BigInt, lower) + 1) // 1 :
         _simplest_positive_rational(lower, inv(lo - base))
     return base + inv(inner)
 end
 
 function _simplest_rational(lo, hi)
-    lo < 0 < hi && return big(0)//1
+    lo < 0 < hi && return big(0) // 1
     hi <= 0 && return -_simplest_positive_rational(-hi, -lo)
     return _simplest_positive_rational(lo, hi)
 end
 
 function _bounded_rational(::Type{T}, value) where {T<:Integer}
-    typemin(T) <= numerator(value) <= typemax(T) &&
-        denominator(value) <= typemax(T) || return nothing
+    typemin(T) <= numerator(value) <= typemax(T) && denominator(value) <= typemax(T) ||
+        return nothing
     return Rational{T}(value)
 end
 _bounded_rational(::Type{BigInt}, value) = Rational{BigInt}(value)
@@ -132,10 +142,17 @@ function _rational_interval_has_value(interval::Interval{Rational{T}}) where {T<
     isempty(interval) && return false
     lo in interval && return true
     hi in interval && return true
-    return _bounded_rational(T, _simplest_rational(Rational{BigInt}(lo), Rational{BigInt}(hi))) !== nothing
+    return _bounded_rational(
+        T,
+        _simplest_rational(Rational{BigInt}(lo), Rational{BigInt}(hi)),
+    ) !== nothing
 end
 
-function _sample_machine_rational(rng, interval::Interval{Rational{T}}, width) where {T<:Integer}
+function _sample_machine_rational(
+    rng,
+    interval::Interval{Rational{T}},
+    width,
+) where {T<:Integer}
     isempty(interval) && return nothing
     lo, hi = _finite_rational_bounds(interval)
     iszero(width) && return lo
@@ -153,16 +170,21 @@ function _sample_machine_rational(rng, interval::Interval{Rational{T}}, width) w
     return hi in interval ? hi : nothing
 end
 
-function Base.rand(rng::AbstractRNG, domain::Intervals{Rational{T}}, index::Int) where {T<:Integer}
+function Base.rand(
+    rng::AbstractRNG,
+    domain::Intervals{Rational{T}},
+    index::Int,
+) where {T<:Integer}
     interval = get_domain(domain)[index]
     draw = _sample_machine_rational(rng, interval, _rational_interval_span(interval))
-    draw === nothing && throw(ArgumentError("the interval contains no representable rational"))
+    draw === nothing &&
+        throw(ArgumentError("the interval contains no representable rational"))
     return draw
 end
 
 function Base.rand(rng::AbstractRNG, domain::Intervals{Rational{T}}) where {T<:Integer}
     draws = Tuple{Rational{T},Rational{BigInt}}[]
-    weight = big(0)//1
+    weight = big(0) // 1
     for interval in get_domain(domain)
         width = _rational_interval_span(interval)
         candidate = _sample_machine_rational(rng, interval, width)
@@ -205,7 +227,10 @@ Base.rand(rng::AbstractRNG, itv::Intervals{T}, i::Int) where {T<:AbstractFloat} 
 
 function Base.rand(rng::AbstractRNG, itv::Intervals{BigFloat}, i::Int)
     interval = get_domain(itv)[i]
-    return setprecision(BigFloat, max(precision(BigFloat), _sampling_precision(interval))) do
+    return setprecision(
+        BigFloat,
+        max(precision(BigFloat), _sampling_precision(interval)),
+    ) do
         _sample_interval(rng, interval)
     end
 end
@@ -228,7 +253,8 @@ end
 
 function Base.rand(rng::AbstractRNG, itv::Intervals{T}, i::Int) where {T<:Integer}
     bounds = integer_bounds(get_domain(itv)[i])
-    bounds === nothing && throw(ArgumentError("sampling requires a nonempty integer interval"))
+    bounds === nothing &&
+        throw(ArgumentError("sampling requires a nonempty integer interval"))
     return rand(rng, first(bounds):last(bounds))
 end
 
@@ -246,7 +272,7 @@ function Base.rand(rng::AbstractRNG, itv::Intervals{T}) where {T<:Integer}
         count += W(hi) - W(lo) + one(W)
     end
     count > 0 || throw(ArgumentError("sampling requires a nonempty integer domain"))
-    offset = rand(rng, zero(W):(count - one(W)))
+    offset = rand(rng, zero(W):(count-one(W)))
     for interval in get_domain(itv)
         bounds = integer_bounds(interval)
         bounds === nothing && continue
@@ -328,7 +354,8 @@ Return the difference between the highest and lowest values in `itv`.
 function domain_size(itv::Intervals{T}) where {T<:Real}
     bounds = get_domain(itv)
     isempty(bounds) && return zero(T)
-    all(isbounded, bounds) || throw(DomainError(itv, "unbounded interval domain has no finite hull span"))
+    all(isbounded, bounds) ||
+        throw(DomainError(itv, "unbounded interval domain has no finite hull span"))
     largest, smallest = maximum(last, bounds), minimum(first, bounds)
     return interval_hull_span(largest, smallest)
 end
@@ -374,10 +401,7 @@ function intersect_domains!(is::IS, i::I, new_itvls) where {IS<:Intervals,I<:Int
     end
 end
 
-function intersect_domains(
-    d₁::Intervals{T},
-    d₂::Intervals{T},
-) where {T<:Real}
+function intersect_domains(d₁::Intervals{T}, d₂::Intervals{T}) where {T<:Real}
     new_itvls = Vector{Interval{T}}()
     for i in get_domain(d₂)
         intersect_domains!(d₁, i, new_itvls)
@@ -425,15 +449,18 @@ end
     end
 end
 
-@testitem "BigFloat interval sampling retains bound precision" tags = [:domains, :continuous] default_imports = false begin
+@testitem "BigFloat interval sampling retains bound precision" tags =
+    [:domains, :continuous] default_imports = false begin
     using ConstraintDomains, Intervals, Test
     using Random: Xoshiro
 
     left = BigFloat(1; precision = 256)
     narrow, second = setprecision(BigFloat, 512) do
         step = BigFloat(2)^(-400)
-        return (Interval{Open,Open}(left, left + step),
-            Interval{Open,Open}(left + 2step, left + 4step))
+        return (
+            Interval{Open,Open}(left, left + step),
+            Interval{Open,Open}(left + 2step, left + 4step),
+        )
     end
     narrow_domain = domain(narrow)
     union_domain = domain([narrow, second])
@@ -443,13 +470,15 @@ end
     end
     setprecision(BigFloat, 128) do
         rng = Xoshiro(29)
-        actual = [rand(rng, narrow_domain, 1), rand(rng, union_domain), rand(rng, narrow_domain)]
+        actual =
+            [rand(rng, narrow_domain, 1), rand(rng, union_domain), rand(rng, narrow_domain)]
         @test actual == expected
         @test all(x -> precision(x) == 512, actual)
         @test first(actual) in narrow && last(actual) in narrow
         @test actual[2] in union_domain
         @test precision(BigFloat) == 128
-        for domains in ((union_domain, narrow_domain), AbstractDomain[union_domain, narrow_domain])
+        for domains in
+            ((union_domain, narrow_domain), AbstractDomain[union_domain, narrow_domain])
             rng = Xoshiro(29)
             rand(rng, narrow_domain, 1)
             prepared = prepare_domains(BigFloat, domains)
@@ -461,7 +490,8 @@ end
     end
 end
 
-@testitem "Exact continuous operations with ordinary Intervals.jl values" tags = [:domains, :continuous] default_imports = false begin
+@testitem "Exact continuous operations with ordinary Intervals.jl values" tags =
+    [:domains, :continuous] default_imports = false begin
     using ConstraintDomains, Intervals, Test
     using Random: Xoshiro
 
@@ -496,10 +526,10 @@ end
     @test rand(Xoshiro(41), repeated) isa Int8
     @test length(repeated) == 130 * 255
 
-    exact_left = domain(Interval{Open,Closed}(1//3, 3//4))
-    exact_right = domain(Interval{Closed,Open}(1//2, 2//3))
+    exact_left = domain(Interval{Open,Closed}(1 // 3, 3 // 4))
+    exact_right = domain(Interval{Closed,Open}(1 // 2, 2 // 3))
     @test only(get_domain(intersect_domains(exact_left, exact_right))) ==
-        Interval{Closed,Open}(1//2, 2//3)
+          Interval{Closed,Open}(1 // 2, 2 // 3)
     @test rand(Xoshiro(41), exact_left) in exact_left
     unbounded = domain(Interval{Int,Unbounded,Closed}(nothing, 5))
     @test -100 in unbounded && !(6 in unbounded)
@@ -513,27 +543,28 @@ end
     using Intervals
     using Random: Xoshiro
 
-    narrow = Interval{Open,Open}(Int8(1)//Int8(127), Int8(1)//Int8(126))
+    narrow = Interval{Open,Open}(Int8(1) // Int8(127), Int8(1) // Int8(126))
     @test_throws ArgumentError rand(Xoshiro(11), domain(narrow))
     @test_throws ArgumentError rand(Xoshiro(11), domain(narrow), 1)
     closed = Interval{Closed,Open}(first(narrow), last(narrow))
     @test rand(Xoshiro(11), domain(closed), 1) === first(narrow)
-    negative = Interval{Open,Open}(Int8(-2)//Int8(3), Int8(-1)//Int8(3))
-    positive = Interval{Open,Open}(Int8(1)//Int8(3), Int8(2)//Int8(3))
+    negative = Interval{Open,Open}(Int8(-2) // Int8(3), Int8(-1) // Int8(3))
+    positive = Interval{Open,Open}(Int8(1) // Int8(3), Int8(2) // Int8(3))
     combined = domain([narrow, negative, positive])
     rng = Xoshiro(91)
-    for _ in 1:32
+    for _ = 1:32
         x = rand(rng, combined)
         @test x isa Rational{Int8} && (x in negative || x in positive)
     end
-    singleton = domain(Interval{Closed,Closed}(Int8(-128)//Int8(1), Int8(-128)//Int8(1)))
+    singleton =
+        domain(Interval{Closed,Closed}(Int8(-128) // Int8(1), Int8(-128) // Int8(1)))
     @test rand(Xoshiro(11), singleton) === first(only(get_domain(singleton)))
-    wide = domain(Interval(Int8(-127)//Int8(1), Int8(127)//Int8(1)))
+    wide = domain(Interval(Int8(-127) // Int8(1), Int8(127) // Int8(1)))
     @test length(wide) == domain_size(wide) == 254
     @test length(wide) isa Rational{BigInt}
-    @test length(combined) > 2//3
-    @test domain_size(combined) == 4//3
-    @test length(domain(positive)) === Int8(1)//Int8(3)
+    @test length(combined) > 2 // 3
+    @test domain_size(combined) == 4 // 3
+    @test length(domain(positive)) === Int8(1) // Int8(3)
 end
 
 @testitem "Rational BigInt interval sampling stays exact" begin
@@ -548,7 +579,7 @@ end
     bounded = domain(narrow)
     @test rand(Xoshiro(91), bounded, 1) == rand(Xoshiro(91), bounded, 1)
     rng = Xoshiro(15)
-    for _ in 1:32
+    for _ = 1:32
         sampled = rand(rng, bounded)
         @test sampled isa Rational{BigInt} && lo < sampled < hi
     end

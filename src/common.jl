@@ -82,7 +82,10 @@ Base.rand(::EmptyDomain) = nothing
 Base.rand(::AbstractRNG, ::EmptyDomain) = nothing
 
 Base.rand(d::Union{Vector{D},Set{D}}) where {D<:AbstractDomain} = map(rand, d)
-function Base.rand(rng::AbstractRNG, domains::Union{Vector{D}, Set{D}}) where {D<:AbstractDomain}
+function Base.rand(
+    rng::AbstractRNG,
+    domains::Union{Vector{D},Set{D}},
+) where {D<:AbstractDomain}
     return map(domain -> rand(rng, domain), domains)
 end
 

@@ -27,21 +27,22 @@ end
 Ordered finite domain for arbitrary values, including non-numeric and non-hashable values.
 The vector representation also gives deterministic neighborhood order.
 """
-struct ArbitraryDomain{T, V <: AbstractVector{T}} <: DiscreteDomain{T}
+struct ArbitraryDomain{T,V<:AbstractVector{T}} <: DiscreteDomain{T}
     domain::V
 end
 
 function ArbitraryDomain(elements)
     values = collect(elements)
-    allunique(values) || throw(ArgumentError("an arbitrary domain cannot contain duplicates"))
-    return ArbitraryDomain{eltype(values), typeof(values)}(values)
+    allunique(values) ||
+        throw(ArgumentError("an arbitrary domain cannot contain duplicates"))
+    return ArbitraryDomain{eltype(values),typeof(values)}(values)
 end
 
 """Construct an ordered finite domain for arbitrary decision values."""
 arbitrary_domain(elements) = ArbitraryDomain(elements)
 
 """Finite domain whose atomic values are complete set decisions."""
-struct SetDecisionDomain{S <: AbstractSet, V <: AbstractVector{S}} <: DiscreteDomain{S}
+struct SetDecisionDomain{S<:AbstractSet,V<:AbstractVector{S}} <: DiscreteDomain{S}
     domain::V
 end
 
@@ -50,14 +51,14 @@ function set_decision_domain(decisions)
     values = [copy(value) for value in decisions]
     all(value -> value isa AbstractSet, values) ||
         throw(ArgumentError("set decisions must be sets"))
-    allunique(values) || throw(ArgumentError("a set decision domain cannot contain duplicates"))
+    allunique(values) ||
+        throw(ArgumentError("a set decision domain cannot contain duplicates"))
     S = eltype(values)
-    return SetDecisionDomain{S, typeof(values)}(values)
+    return SetDecisionDomain{S,typeof(values)}(values)
 end
 
 """Finite domain whose atomic values are complete sequence decisions."""
-struct SequenceDecisionDomain{S <: AbstractVector, V <: AbstractVector{S}} <:
-       DiscreteDomain{S}
+struct SequenceDecisionDomain{S<:AbstractVector,V<:AbstractVector{S}} <: DiscreteDomain{S}
     domain::V
 end
 
@@ -69,7 +70,7 @@ function sequence_domain(decisions)
     allunique(values) ||
         throw(ArgumentError("a sequence decision domain cannot contain duplicates"))
     S = eltype(values)
-    return SequenceDecisionDomain{S, typeof(values)}(values)
+    return SequenceDecisionDomain{S,typeof(values)}(values)
 end
 
 """
@@ -109,8 +110,8 @@ Base.in(value, d::D) where {D<:DiscreteDomain} = value ∈ get_domain(d)
     domain_size(d::D) where D <: DiscreteDomain
 Return the maximum distance between two points in `d`.
 """
-domain_size(d::DiscreteDomain{T}) where {T <: Number} = δ_extrema(get_domain(d))
-function domain_size(d::DiscreteDomain{T}) where {T <: Integer}
+domain_size(d::DiscreteDomain{T}) where {T<:Number} = δ_extrema(get_domain(d))
+function domain_size(d::DiscreteDomain{T}) where {T<:Integer}
     values = get_domain(d)
     isempty(values) && return Inf
     lower, upper = if isconcretetype(T)
@@ -165,7 +166,7 @@ function merge_domains(rd₁::RangeDomain, rd₂::RangeDomain)
     return merge_domains(domain(Set(d₁)), rd₂)
 end
 
-@testitem "Arbitrary and compound decision domains" tags=[:domain, :discrete, :arbitrary] begin
+@testitem "Arbitrary and compound decision domains" tags = [:domain, :discrete, :arbitrary] begin
     @enum Colour red green blue
 
     symbols = arbitrary_domain((:red, :green, :blue))

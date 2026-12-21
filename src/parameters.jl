@@ -60,7 +60,7 @@ Construct a `FakeAutomaton`.
 function fake_automaton(rng::AbstractRNG, d)
     l = length(d)
     words = Set{Vector{eltype(first(d))}}()
-    for _ in 1:l
+    for _ = 1:l
         push!(words, map(domain -> rand(rng, domain), d))
     end
     return FakeAutomaton(words)
@@ -73,7 +73,7 @@ fake_automaton(d) = fake_automaton(default_rng(), d)
 
 A domain to store languages. It is used to generate random parameters.
 """
-struct LanguageParameterDomain{L <: AbstractVector} <: AbstractDomain
+struct LanguageParameterDomain{L<:AbstractVector} <: AbstractDomain
     languages::L
 end
 
@@ -92,7 +92,7 @@ function _sample_symbols(rng::AbstractRNG, value_domain; count::Int = 6)
         nothing
     end
     !isnothing(finite_size) && finite_size <= 32 && return collect(values)
-    return unique([rand(rng, value_domain) for _ in 1:count])
+    return unique([rand(rng, value_domain) for _ = 1:count])
 end
 
 """
@@ -106,10 +106,11 @@ of the fraction of accepted words.
 """
 function _random_automaton(rng::AbstractRNG, domains, profile::Symbol)
     accepted_word = map(value_domain -> rand(rng, value_domain), domains)
-    alphabet = unique(vcat((_sample_symbols(rng, value_domain) for value_domain in domains)...))
+    alphabet =
+        unique(vcat((_sample_symbols(rng, value_domain) for value_domain in domains)...))
     state_count = rand(rng, 4:max(4, min(10, length(domains) + 1)))
-    transitions = Dict{Tuple{Int, Any}, Int}()
-    for state in 1:state_count, symbol in alphabet
+    transitions = Dict{Tuple{Int,Any},Int}()
+    for state = 1:state_count, symbol in alphabet
         transitions[(state, symbol)] = rand(rng, 1:state_count)
     end
 
@@ -143,7 +144,7 @@ has one destination; the resulting language is a sample of the supplied domains.
 """
 function _random_mdd(rng::AbstractRNG, domains, profile::Symbol)
     accepted_word = map(value_domain -> rand(rng, value_domain), domains)
-    levels = Vector{Dict{Tuple{Int, Any}, Int}}(undef, length(domains))
+    levels = Vector{Dict{Tuple{Int,Any},Int}}(undef, length(domains))
     current_nodes = [1]
     accepted_node = 1
     next_node = 2
@@ -151,9 +152,9 @@ function _random_mdd(rng::AbstractRNG, domains, profile::Symbol)
 
     for level in eachindex(domains)
         width = level == lastindex(domains) ? 1 : rand(rng, 1:max_width)
-        following_nodes = collect(next_node:(next_node + width - 1))
+        following_nodes = collect(next_node:(next_node+width-1))
         next_node += width
-        transitions = Dict{Tuple{Int, Any}, Int}()
+        transitions = Dict{Tuple{Int,Any},Int}()
         symbols = _sample_symbols(rng, domains[level])
         target_prevalence = if profile === :sparse
             0.10
@@ -219,22 +220,21 @@ function _profiled_language(rng::AbstractRNG, domains, kind::Symbol, profile::Sy
     best = nothing
     best_distance = Inf
     best_target_distance = Inf
-    for _ in 1:24
+    for _ = 1:24
         candidate =
             kind === :automaton ? _random_automaton(rng, domains, profile) :
             _random_mdd(rng, domains, profile)
         prevalence = _language_prevalence(rng, candidate, domains)
-        distance =
-            if prevalence < lower
-                lower - prevalence
-            elseif prevalence > upper
-                prevalence - upper
-            else
-                0.0
-            end
+        distance = if prevalence < lower
+            lower - prevalence
+        elseif prevalence > upper
+            prevalence - upper
+        else
+            0.0
+        end
         target_distance = abs(prevalence - target)
         if distance < best_distance ||
-            (distance == best_distance && target_distance < best_target_distance)
+           (distance == best_distance && target_distance < best_target_distance)
             best = candidate
             best_distance = distance
             best_target_distance = target_distance
@@ -255,7 +255,7 @@ function generate_parameters(rng::AbstractRNG, domains, ::Val{:language})
             domains,
             isodd(index) ? :automaton : :mdd,
             profiles[mod1(index, length(profiles))],
-        ) for index in 1:count
+        ) for index = 1:count
     ]
     return LanguageParameterDomain(languages)
 end
@@ -328,10 +328,11 @@ Base.rand(domain::ValsParameterDomain) = rand(default_rng(), domain)
     using Random
     using Test
 
-    for domains in (collect(1:11), reshape(collect(1:6), 2, 3), CartesianIndices((2, 3)), [42])
+    for domains in
+        (collect(1:11), reshape(collect(1:6), 2, 3), CartesianIndices((2, 3)), [42])
         first_rng = MersenneTwister(819)
         second_rng = MersenneTwister(819)
-        for _ in 1:128
+        for _ = 1:128
             selected = generate_parameters(first_rng, domains, :vals).vals
             repeated = generate_parameters(second_rng, domains, :vals).vals
             @test selected == repeated
@@ -344,7 +345,7 @@ Base.rand(domain::ValsParameterDomain) = rand(default_rng(), domain)
     # Exercise all ordered pairs and both lengths, without a fragile
     # statistical threshold or prescribing an implementation's RNG stream.
     rng = MersenneTwister(711)
-    observed = Set(Tuple(generate_parameters(rng, [1, 2], :vals).vals) for _ in 1:256)
+    observed = Set(Tuple(generate_parameters(rng, [1, 2], :vals).vals) for _ = 1:256)
     @test observed == Set(((1,), (2,), (1, 2), (2, 1)))
 end
 
@@ -377,7 +378,7 @@ Base.rand(::AbstractRNG, fa::FakeAutomaton) = fa
     using Random
     using Test
 
-    domains = [domain(0:5) for _ in 1:12]
+    domains = [domain(0:5) for _ = 1:12]
     first_rng = MersenneTwister(42)
     second_rng = MersenneTwister(42)
     for parameter in (:bool, :dim, :id, :op, :pair_vars, :val, :vals)

@@ -11,8 +11,7 @@ struct PreparedDomains{T,D}
     sample::Vector{T}
 end
 
-PreparedDomains{T,D}(domains) where {T,D} =
-    PreparedDomains{T,D}(domains, T[])
+PreparedDomains{T,D}(domains) where {T,D} = PreparedDomains{T,D}(domains, T[])
 
 Base.eltype(::PreparedDomains{T}) where {T} = T
 Base.length(prepared::PreparedDomains) = length(prepared.domains)
@@ -51,8 +50,11 @@ end
 Replace a vector-backed slot with a domain of the prepared value type and an
 admitted representation. The previous domain is retained if validation fails.
 """
-function replace_domain!(prepared::PreparedDomains{T,Vector{D}}, index::Int,
-        domain::AbstractDomain) where {T,D}
+function replace_domain!(
+    prepared::PreparedDomains{T,Vector{D}},
+    index::Int,
+    domain::AbstractDomain,
+) where {T,D}
     _check_domain_value_type(T, domain)
     domain isa D || throw(ArgumentError("new domain representation requires preparation"))
     prepared.domains[index] = domain
@@ -65,7 +67,10 @@ end
 Check positional membership for a vector of the prepared decision-value type.
 An assignment of a different length is invalid.
 """
-function accepts_assignment(prepared::PreparedDomains{T}, values::AbstractVector{T}) where {T}
+function accepts_assignment(
+    prepared::PreparedDomains{T},
+    values::AbstractVector{T},
+) where {T}
     length(values) == length(prepared) || return false
     return _accepts_assignment(prepared.domains, values, firstindex(values))
 end
@@ -101,8 +106,11 @@ decision-value type. Domains must support sampling with an explicit RNG.
     return sample_domains!(rng, values, prepared)
 end
 
-function sample_domains!(rng::AbstractRNG, values::AbstractVector{T},
-        prepared::PreparedDomains{T}) where {T}
+function sample_domains!(
+    rng::AbstractRNG,
+    values::AbstractVector{T},
+    prepared::PreparedDomains{T},
+) where {T}
     length(values) == length(prepared) ||
         throw(DimensionMismatch("one destination slot is required per domain"))
     _sample_domains!(rng, values, prepared.domains, firstindex(values))
@@ -110,14 +118,17 @@ function sample_domains!(rng::AbstractRNG, values::AbstractVector{T},
 end
 
 @inline _sample_domains!(rng, values::AbstractVector, ::Tuple{}, index) = nothing
-@inline function _sample_domains!(rng, values::AbstractVector{T}, domains::Tuple,
-        index) where {T}
+@inline function _sample_domains!(
+    rng,
+    values::AbstractVector{T},
+    domains::Tuple,
+    index,
+) where {T}
     values[index] = rand(rng, first(domains))::T
     return _sample_domains!(rng, values, Base.tail(domains), index + 1)
 end
 
-function _sample_domains!(rng, values::AbstractVector{T}, domains::Vector,
-        index) where {T}
+function _sample_domains!(rng, values::AbstractVector{T}, domains::Vector, index) where {T}
     for domain in domains
         values[index] = rand(rng, domain)::T
         index += 1
@@ -245,7 +256,7 @@ Base.hash(p::PreparedDomains, h::UInt) = hash(objectid(p.domains), hash(typeof(p
         Threads.@spawn begin
             rng = Xoshiro(seed)
             destination = zeros(Int, 2)
-            for _ in 1:32
+            for _ = 1:32
                 sample_domains!(rng, destination, a)
             end
             destination

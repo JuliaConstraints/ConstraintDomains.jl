@@ -7,8 +7,12 @@ import PatternFolds: IntervalsFold, unfold
 domain(fold::IntervalsFold) = domain(unfold(deepcopy(fold)))
 
 function domain(fold::IntervalsFold{BigFloat})
-    bits = max(precision(BigFloat), precision(first(fold.pattern)),
-        precision(last(fold.pattern)), precision(fold.gap))
+    bits = max(
+        precision(BigFloat),
+        precision(first(fold.pattern)),
+        precision(last(fold.pattern)),
+        precision(fold.gap),
+    )
     return setprecision(BigFloat, bits) do
         domain(unfold(deepcopy(fold)))
     end

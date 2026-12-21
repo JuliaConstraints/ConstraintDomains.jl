@@ -15,7 +15,7 @@ function make_case(params)
     n = Int(params["size"])
     operation = getproperty(@__MODULE__, Symbol(params["operation"]))
     function prepare()
-        domains = [domain(i:(i + n)) for i in 1:n]
+        domains = [domain(i:(i+n)) for i = 1:n]
         layout = prepare_domains(Int, domains)
         destination = Vector{Int}(undef, n)
         rng = Xoshiro(42)
@@ -24,15 +24,17 @@ function make_case(params)
     end
     function verify(ctx, result)
         if operation === construct
-            return result.domains !== ctx.domains && result.domains == ctx.domains &&
-                isempty(result.sample)
+            return result.domains !== ctx.domains &&
+                   result.domains == ctx.domains &&
+                   isempty(result.sample)
         end
         length(result) == n && all(i -> i <= result[i] <= i + n, 1:n) || return false
         if operation === automatic
             return result === ctx.borrowed
         end
         isempty(ctx.layout.sample) || return false
-        return operation === external ? result === ctx.destination : result !== ctx.destination
+        return operation === external ? result === ctx.destination :
+               result !== ctx.destination
     end
     return (; prepare, operation, verify)
 end
