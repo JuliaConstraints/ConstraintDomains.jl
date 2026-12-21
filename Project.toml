@@ -1,22 +1,32 @@
 name = "ConstraintDomains"
 uuid = "5800fd60-8556-4464-8d61-84ebf7a0bedb"
 authors = ["Jean-François Baffier"]
-version = "0.4.0"
+version = "1.0.0"
 
 [deps]
 ConstraintCommons = "e37357d9-0691-492f-a822-e5ea6a920954"
 Intervals = "d8418881-c3e1-53bb-8760-2df7ec849ed5"
-PatternFolds = "c18a7f1d-76ad-4ce4-950d-5419b888513b"
-StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
+[weakdeps]
+PatternFolds = "c18a7f1d-76ad-4ce4-950d-5419b888513b"
+
+[extensions]
+ConstraintDomainsPatternFoldsExt = "PatternFolds"
+
 [compat]
-ConstraintCommons = "0.3"
+Aqua = "0.8"
+ConstraintCommons = "1"
+ExplicitImports = "1"
 Intervals = "1"
-PatternFolds = "0.2"
-StatsBase = "0.34"
+JET = "0.12, 0.13"
+PatternFolds = "1"
+Random = "1"
+Test = "1"
+TestItemRunner = "1"
 TestItems = "1"
-julia = "1.10"
+julia = "1.12"
 
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
@@ -26,4 +36,4 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
 
 [targets]
-test = ["Aqua", "ExplicitImports", "JET", "Test", "TestItemRunner"]
+test = ["Aqua", "ExplicitImports", "JET", "PatternFolds", "Test", "TestItemRunner"]

@@ -76,10 +76,15 @@ to_domains(X, ::Nothing) = to_domains(X)
 Extends `Base.rand` to (a collection of) domains.
 """
 Base.rand(d::AbstractDomain) = rand(get_domain(d))
+Base.rand(rng::AbstractRNG, d::AbstractDomain) = rand(rng, get_domain(d))
 
 Base.rand(::EmptyDomain) = nothing
+Base.rand(::AbstractRNG, ::EmptyDomain) = nothing
 
 Base.rand(d::Union{Vector{D},Set{D}}) where {D<:AbstractDomain} = map(rand, d)
+function Base.rand(rng::AbstractRNG, domains::Union{Vector{D}, Set{D}}) where {D<:AbstractDomain}
+    return map(domain -> rand(rng, domain), domains)
+end
 
 function Base.rand(
     d::V,
@@ -100,6 +105,7 @@ Base.string(d::AbstractDomain) = replace(string(d.domain), " " => "")
 
 merge_domains(::EmptyDomain, d::D) where {D<:AbstractDomain} = d
 merge_domains(d::D, ::EmptyDomain) where {D<:AbstractDomain} = d
+merge_domains(::EmptyDomain, ::EmptyDomain) = EmptyDomain()
 
 ## SECTION - Test Items
 @testitem "EmptyDomain" tags = [:domains, :empty] begin
@@ -107,4 +113,10 @@ merge_domains(d::D, ::EmptyDomain) where {D<:AbstractDomain} = d
     @test domain_size(ed) == 0 == length(ed)
     @test isempty(ed)
     @test π ∉ ed
+end
+
+@testitem "Infer discrete domains from integer observations" tags = [:domains, :discrete] begin
+    inferred = to_domains([[0, 1], [2, 3]])
+    @test length(inferred) == 2
+    @test all(d -> get_domain(d) == 0:3, inferred)
 end

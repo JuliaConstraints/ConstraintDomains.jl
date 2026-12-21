@@ -1,0 +1,90 @@
+schema_version = "perfchecker-scenario-catalog/1"
+root = "."
+
+[[scenarios]]
+id = "domain-construct-small"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "construct"
+size = 8
+
+[[scenarios]]
+id = "domain-first-draw-small"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "first_draw"
+size = 8
+
+[[scenarios]]
+id = "domain-automatic-small"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "automatic"
+size = 8
+
+[[scenarios]]
+id = "domain-external-small"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "external"
+size = 8
+
+[[scenarios]]
+id = "domain-construct-large"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "construct"
+size = 4096
+
+[[scenarios]]
+id = "domain-first-draw-large"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "first_draw"
+size = 4096
+
+[[scenarios]]
+id = "domain-automatic-large"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "automatic"
+size = 4096
+
+[[scenarios]]
+id = "domain-external-large"
+source = "sampling.jl"
+factory = "DomainSamplingCases.make_case"
+requirements = ["ConstraintDomains", "Random"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "external"
+size = 4096
