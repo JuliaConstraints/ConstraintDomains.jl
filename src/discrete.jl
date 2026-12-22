@@ -24,9 +24,54 @@ end
 """
     ArbitraryDomain{T} <: DiscreteDomain{T}
 
-A domain type that stores arbitrary values, possibly non numeric, of type `T`.
+Ordered finite domain for arbitrary values, including non-numeric and non-hashable values.
+The vector representation also gives deterministic neighborhood order.
 """
-ArbitraryDomain(elements) = ArbitraryDomain(Set(elements))
+struct ArbitraryDomain{T,V<:AbstractVector{T}} <: DiscreteDomain{T}
+    domain::V
+end
+
+function ArbitraryDomain(elements)
+    values = collect(elements)
+    allunique(values) ||
+        throw(ArgumentError("an arbitrary domain cannot contain duplicates"))
+    return ArbitraryDomain{eltype(values),typeof(values)}(values)
+end
+
+"""Construct an ordered finite domain for arbitrary decision values."""
+arbitrary_domain(elements) = ArbitraryDomain(elements)
+
+"""Finite domain whose atomic values are complete set decisions."""
+struct SetDecisionDomain{S<:AbstractSet,V<:AbstractVector{S}} <: DiscreteDomain{S}
+    domain::V
+end
+
+"""Construct a finite domain whose atomic values are complete set decisions."""
+function set_decision_domain(decisions)
+    values = [copy(value) for value in decisions]
+    all(value -> value isa AbstractSet, values) ||
+        throw(ArgumentError("set decisions must be sets"))
+    allunique(values) ||
+        throw(ArgumentError("a set decision domain cannot contain duplicates"))
+    S = eltype(values)
+    return SetDecisionDomain{S,typeof(values)}(values)
+end
+
+"""Finite domain whose atomic values are complete sequence decisions."""
+struct SequenceDecisionDomain{S<:AbstractVector,V<:AbstractVector{S}} <: DiscreteDomain{S}
+    domain::V
+end
+
+"""Construct a finite domain whose atomic values are complete sequence decisions."""
+function sequence_domain(decisions)
+    values = [copy(value) for value in decisions]
+    all(value -> value isa AbstractVector, values) ||
+        throw(ArgumentError("sequence decisions must be vectors"))
+    allunique(values) ||
+        throw(ArgumentError("a sequence decision domain cannot contain duplicates"))
+    S = eltype(values)
+    return SequenceDecisionDomain{S,typeof(values)}(values)
+end
 
 """
     domain(values)
@@ -65,7 +110,30 @@ Base.in(value, d::D) where {D<:DiscreteDomain} = value ∈ get_domain(d)
     domain_size(d::D) where D <: DiscreteDomain
 Return the maximum distance between two points in `d`.
 """
-domain_size(d::D) where {D<:DiscreteDomain} = δ_extrema(get_domain(d))
+domain_size(d::DiscreteDomain{T}) where {T<:Number} = δ_extrema(get_domain(d))
+function domain_size(d::DiscreteDomain{T}) where {T<:Integer}
+    values = get_domain(d)
+    isempty(values) && return Inf
+    lower, upper = if isconcretetype(T)
+        extrema(values)
+    else
+        # min/max promote their operands and can reject a negative signed
+        # value in a collection that also contains unsigned integers.
+        lo = hi = first(values)
+        for value in values
+            value < lo && (lo = value)
+            value > hi && (hi = value)
+        end
+        (lo, hi)
+    end
+    value_type = promote_type(typeof(lower), typeof(upper))
+    result_type = value_type === Bool ? Int : value_type
+    W = typeof(lower) === typeof(upper) ? widen(result_type) : BigInt
+    width = W(upper) - W(lower)
+    result_type === BigInt && return width
+    return width <= typemax(result_type) ? result_type(width) : width
+end
+domain_size(d::DiscreteDomain) = length(d)
 
 """
     add!(d::SetDomain, value)
@@ -96,6 +164,26 @@ function merge_domains(rd₁::RangeDomain, rd₂::RangeDomain)
         a₂ ≤ b₁ + 1 && return a₁:b₂
     end
     return merge_domains(domain(Set(d₁)), rd₂)
+end
+
+@testitem "Arbitrary and compound decision domains" tags = [:domain, :discrete, :arbitrary] begin
+    @enum Colour red green blue
+
+    symbols = arbitrary_domain((:red, :green, :blue))
+    colours = arbitrary_domain((red, green, blue))
+    sets = set_decision_domain((Set((:a,)), Set((:a, :b)), Set((:b,))))
+    sequences = sequence_domain(([:a, :b], [:b, :a]))
+
+    @test collect(get_domain(symbols)) == [:red, :green, :blue]
+    @test domain_size(symbols) == 3
+    @test rand(colours) in (red, green, blue)
+    @test Set((:a, :b)) in sets
+    @test [:b, :a] in sequences
+    @test eltype(symbols) === Symbol
+    @test eltype(sets) <: AbstractSet
+    @test_throws ArgumentError arbitrary_domain((:a, :a))
+    @test_throws ArgumentError set_decision_domain((Set((:a,)), Set((:a,))))
+    @test_throws ArgumentError sequence_domain(([:a], [:a]))
 end
 merge_domains(rd::RangeDomain, d::D) where {D<:DiscreteDomain} = merge_domains(d, rd)
 function merge_domains(d₁::D1, d₂::D2) where {D1<:DiscreteDomain,D2<:DiscreteDomain}
@@ -139,6 +227,16 @@ Base.string(d::SetDomain) = replace(string(sort!(collect(d.domain))), " " => "")
         @test 5 ∉ d
         @test domain_size(d) == 3
     end
+end
+
+@testitem "Discrete integer widths are exact at type limits" tags = [:domain, :discrete] begin
+    @test domain_size(domain(Int8[-2, 7])) === Int8(9)
+    @test domain_size(domain(Int8[typemin(Int8), typemax(Int8)])) === Int16(255)
+    @test domain_size(domain(typemin(Int):typemax(Int))) == big(2)^Sys.WORD_SIZE - 1
+    @test domain_size(domain(BigInt[-big(2)^100, big(2)^100])) == big(2)^101
+    @test domain_size(domain(Integer[-1, typemax(UInt)])) == big(2)^Sys.WORD_SIZE
+    @test domain_size(domain(Bool[false, true])) === 1
+    @test domain_size(domain(Int[])) === Inf
 end
 
 @testitem "RangeDomain" tags = [:domain, :discrete, :range] begin

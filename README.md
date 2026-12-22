@@ -10,6 +10,70 @@
 
 **ConstraintDomains.jl** stands as a critical package within the **Julia Constraints** ecosystem, focusing on the definition and manipulation of variable domains that underpin the search spaces of constraint programming problems. This package provides the infrastructure necessary for specifying both discrete and continuous domains, thereby enabling a broad range of constraint programming applications.
 
+## Prepared domain layouts
+
+Choose the decision-value type. The layout holds an initially empty vector. The first automatic draw sizes it for the domains.
+
+```julia
+using ConstraintDomains, Random
+
+fixed = prepare_domains(BigInt, (domain(big(1):big(10)), domain(BigInt[2, 4])))
+rng = Xoshiro(42)
+values = sample_domains!(rng, fixed)
+@assert accepts_assignment(fixed, values)
+
+dynamic = prepare_domains(BigInt, AbstractDomain[domain(BigInt[1, 3])])
+replace_domain!(dynamic, 1, domain(BigInt[5, 7]))
+@assert accepts_assignment(dynamic, BigInt[5])
+```
+
+The next automatic draw overwrites the borrowed vector. Do not resize it. Use `copy(values)` to retain a
+snapshot or `sample_domains!(rng, destination, fixed)` to choose your own storage.
+
+Tuple layouts retain the concrete type at each position. Vector layouts admit
+the representations seen at preparation and allow slot replacement. Prepare a
+new layout when the number of domains or an admitted representation changes.
+The API preserves the selected value type and borrows the domain storage.
+Give each worker its own RNG and explicit destination or independent layout, and update a domain only
+when workers that read it have stopped. Interval sampling supports finite
+machine integer, `BigInt` and floating-point intervals. It excludes open
+endpoints and uses exact integer counts for integer sampling.
+
+## Interval domains
+
+`domain(interval)` and `domain(intervals)` use the same `Intervals.jl`
+values as earlier versions. Ordinary intervals need no PatternFolds import.
+Loading PatternFolds adds `domain(fold)`, which snapshots a folded interval
+pattern without advancing the caller's cursor.
+
+`merge_domains` normalizes an interval union. `intersect_domains` retains
+the open or closed ends of the intersection. Interval membership and set
+operations also support exact rational endpoints and unbounded sides.
+Sampling requires bounded components with a representable sample.
+`convert(RangeDomain, d)` accepts one bounded interval with integral ends
+and respects open endpoints. Use interval domains to keep disconnected parts.
+
+The [PerfChecker workload](perf/domain_workspaces.jl) compares the existing
+allocating sampling with the prepared API in serial, threaded and
+multiprocess modes. Run it in an environment with this checkout and
+PerfChecker, for example
+`julia --threads=4 --project=perf perf/domain_workspaces.jl threads 4 12`.
+Run reference and candidate measurements on the same host.
+
+The [solver workload](perf/solver_backends.jl) compares ordinary and
+prepared domain checks on the same pairwise sums. Its separate
+benchmark project loads JuMP, MathOptInterface, CBLS, LocalSearchSolvers,
+HiGHS and the performance collectors. From the package root, run
+
+```sh
+julia --project=perf/solvers -e 'using Pkg; Pkg.instantiate()'
+julia --project=perf/solvers --threads=1 perf/solver_backends.jl cbls 1 12
+```
+
+Use `highs`, `cbls_moi` or `lss_native` in place of `cbls` to change the
+solver or interface. The package and its sampling benchmarks work
+independently of these backends.
+
 ## Issues and Contributions
 
 We encourage opening issues and discussing contributions to this package on the [Julia Constraints](https://github.com/JuliaConstraints/JuliaConstraints.github.io) website repository.

@@ -1,0 +1,11 @@
+[deps]
+ConstraintDomains = "5800fd60-8556-4464-8d61-84ebf7a0bedb"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+
+[sources]
+ConstraintDomains = {path = ".."}
+
+[compat]
+Documenter = "1"
+julia = "1.12"
