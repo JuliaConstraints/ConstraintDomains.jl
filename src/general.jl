@@ -17,10 +17,15 @@ function Base.convert(::Type{Intervals}, d::RangeDomain{T}) where {T<:Real}
 end
 
 function Base.convert(::Type{RangeDomain}, d::Intervals)
-    i = get_domain(d)[1]
-    a = Int(i.first)
-    b = Int(i.last)
-    return domain(a:b)
+    isempty(d) && return domain(1:0)
+    intervals = get_domain(d)
+    length(intervals) == 1 && isbounded(only(intervals)) ||
+        throw(ArgumentError("range conversion requires one bounded interval"))
+    i = only(intervals)
+    a, b = Int(first(i)), Int(last(i))
+    lo = a in i ? a : a + 1
+    hi = b in i ? b : b - 1
+    return domain(lo:hi)
 end
 
 function Base.convert(::Type{RangeDomain}, d::SetDomain)

@@ -1,9 +1,7 @@
 @testset "Aqua.jl" begin
-    # TODO: Fix the broken tests and remove the `broken = true` flag
     Aqua.test_all(
         ConstraintDomains;
-        ambiguities = (broken = true,),
-        deps_compat = false,
+        ambiguities = (broken = false,),
         piracies = (broken = false,),
     )
 
@@ -15,7 +13,4 @@
         Aqua.test_piracies(ConstraintDomains;)
     end
 
-    @testset "Dependencies compatibility (no extras)" begin
-        Aqua.test_deps_compat(ConstraintDomains; check_extras = false)
-    end
 end
