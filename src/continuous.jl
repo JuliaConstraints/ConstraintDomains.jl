@@ -195,11 +195,13 @@ function Base.rand(rng::AbstractRNG, domain::Intervals{Rational{T}}) where {T<:I
     isempty(draws) && throw(ArgumentError("the domain contains no representable rational"))
     iszero(weight) && return first(rand(rng, draws))
     target = _rational_sample_fraction(rng) * weight
-    for (candidate, width) in draws
+    # The draws are a snapshot, and the target is strictly below their
+    # exact total width. If no earlier component wins, the last one must.
+    for (candidate, width) in Iterators.take(draws, length(draws) - 1)
         target <= width && return candidate
         target -= width
     end
-    throw(ArgumentError("the interval domain changed during sampling"))
+    return first(last(draws))
 end
 
 function _sampling_bounds(interval::Interval{T}) where {T<:AbstractFloat}
@@ -552,10 +554,12 @@ end
     positive = Interval{Open,Open}(Int8(1) // Int8(3), Int8(2) // Int8(3))
     combined = domain([narrow, negative, positive])
     rng = Xoshiro(91)
-    for _ = 1:32
-        x = rand(rng, combined)
+    draws = [rand(rng, combined) for _ = 1:32]
+    for x in draws
         @test x isa Rational{Int8} && (x in negative || x in positive)
     end
+    @test any(in(negative), draws)
+    @test any(in(positive), draws)
     singleton =
         domain(Interval{Closed,Closed}(Int8(-128) // Int8(1), Int8(-128) // Int8(1)))
     @test rand(Xoshiro(11), singleton) === first(only(get_domain(singleton)))
@@ -565,6 +569,53 @@ end
     @test length(combined) > 2 // 3
     @test domain_size(combined) == 4 // 3
     @test length(domain(positive)) === Int8(1) // Int8(3)
+end
+
+@testitem "Sampling notices a domain emptied between the two passes" begin
+    using Intervals
+    using Random: AbstractRNG
+
+    # Clear the backing vector at the draw, after counting but before selection.
+    struct ClearingRNG{D} <: AbstractRNG
+        domain::D
+    end
+    function Base.rand(rng::ClearingRNG, indices::UnitRange{T}) where {T<:Integer}
+        empty!(get_domain(rng.domain))
+        return first(indices)
+    end
+    function Base.rand(rng::ClearingRNG, ::Type{UInt64})
+        empty!(get_domain(rng.domain))
+        return zero(UInt64)
+    end
+
+    for interval in (
+        Interval{Closed,Closed}(1, 3),
+        Interval{Closed,Closed}(2.0, 2.0),
+        Interval{Closed,Closed}(big(1) // 1, big(2) // 1),
+    )
+        d = domain(interval)
+        @test_throws ArgumentError rand(ClearingRNG(d), d)
+        @test isempty(d)
+    end
+end
+
+@testitem "Sampling skips zero-width components when a positive span exists" begin
+    using Intervals
+    using Random: Xoshiro
+
+    point = Interval{Closed,Closed}(big(0) // 1, big(0) // 1)
+    span = Interval{Open,Open}(big(2) // 1, big(3) // 1)
+    mixed = domain(Interval{Rational{BigInt}}[point, span])
+    @test rand(Xoshiro(3), mixed) in span
+
+    points = domain([Interval{Closed,Closed}(x, x) for x in (1.0, 3.0)])
+    rng = Xoshiro(5)
+    @test Set(rand(rng, points) for _ = 1:64) == Set((1.0, 3.0))
+
+    # A draw just below one can round to the upper bound of a subnormal span.
+    tiny = Interval{Closed,Closed}(0.0, nextfloat(0.0))
+    rng = Xoshiro(9)
+    @test Set(rand(rng, domain(tiny)) for _ = 1:64) == Set((0.0, nextfloat(0.0)))
 end
 
 @testitem "Rational BigInt interval sampling stays exact" begin
