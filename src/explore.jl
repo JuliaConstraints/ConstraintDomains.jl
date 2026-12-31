@@ -461,6 +461,19 @@ end
     explorer = ConstraintDomains.Explorer([(allunique, 1:4)], domains)
 end
 
+@testitem "Complete exploration has one configuration with no variables" tags =
+    [:exploration] begin
+    domains = AbstractDomain[]
+    settings = ExploreSettings(domains; search = :complete)
+    accepted, rejected = explore(domains, isempty; settings)
+    @test only(accepted) === ()
+    @test isempty(rejected)
+
+    accepted, rejected = explore(domains, !isempty; settings)
+    @test isempty(accepted)
+    @test only(rejected) === ()
+end
+
 @testitem "Exploration order, checks and objectives" tags = [:exploration] begin
     domains = [domain([i]) for i = 1:12]
     for mode in (:complete, :partial)

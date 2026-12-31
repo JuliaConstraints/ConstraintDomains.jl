@@ -373,6 +373,43 @@ Extends `Base.rand`. Currently simply returns `fa`.
 Base.rand(fa::FakeAutomaton) = fa
 Base.rand(::AbstractRNG, fa::FakeAutomaton) = fa
 
+@testitem "Language parameters handle sampled and singleton alphabets" begin
+    using ConstraintCommons
+    using Random: AbstractRNG, Xoshiro
+
+    struct OddSymbols <: AbstractDomain end
+    ConstraintDomains.get_domain(::OddSymbols) = Iterators.filter(isodd, 1:10)
+    Base.rand(rng::AbstractRNG, ::OddSymbols) = rand(rng, 1:2:9)
+
+    # A filtered iterator has no length, but its domain can still sample.
+    sampled = ConstraintDomains._sample_symbols(Xoshiro(7), OddSymbols(); count = 3)
+    @test 1 <= length(sampled) <= 3
+    @test all(isodd, sampled)
+
+    large = domain(1:1000)
+    symbols = ConstraintDomains._sample_symbols(Xoshiro(7), large; count = 4)
+    @test 1 <= length(symbols) <= 4
+    @test allunique(symbols)
+    @test all(in(large), symbols)
+
+    # The accepted word can contain symbols outside the sampled alphabet.
+    word = [rand(Xoshiro(13), large)]
+    automaton = ConstraintDomains._random_automaton(Xoshiro(13), [large], :sparse)
+    @test ConstraintCommons.accept(automaton, word)
+
+    # With only one possible word the required accepting path forces
+    # prevalence to one. No candidate can be inside the sparse band.
+    singleton = [domain(1:1)]
+    language = ConstraintDomains._profiled_language(Xoshiro(9), singleton, :mdd, :sparse)
+    @test ConstraintCommons.accept(language, [1])
+    @test_throws ArgumentError ConstraintDomains._profiled_language(
+        Xoshiro(9),
+        singleton,
+        :mdd,
+        :unknown,
+    )
+end
+
 @testitem "Random constraint parameters are reproducible and shape-safe" begin
     using ConstraintCommons
     using Random
